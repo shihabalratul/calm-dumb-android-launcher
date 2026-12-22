@@ -27,6 +27,19 @@ private fun Activity.openSettings(action: String, withPackage: Boolean = false) 
 fun Activity.askForUsage() = sheet("Usage access", listOf("Open Android settings" to { openSettings(Settings.ACTION_USAGE_ACCESS_SETTINGS, true) }),
     "Android keeps track of how long each app is open. Turn on access for Calm Launcher so it can show this. It stays on your phone.")
 
+fun Activity.isHome(): Boolean = getSystemService(RoleManager::class.java).run { !isRoleAvailable(RoleManager.ROLE_HOME) || isRoleHeld(RoleManager.ROLE_HOME) }
+
+/** Shows Android's own question. The caller passes the result on to [homeAnswered]. */
+fun Activity.askToBeHome(request: Int) = try {
+    @Suppress("DEPRECATION") startActivityForResult(getSystemService(RoleManager::class.java).createRequestRoleIntent(RoleManager.ROLE_HOME), request)
+} catch (_: ActivityNotFoundException) { homeAnswered() }
+
+/** Android stops asking after "Don't ask again", and some phones never ask, so offer the setting itself. */
+fun Activity.homeAnswered() {
+    if (!isHome()) sheet("Not your home screen yet", listOf("Open Android's home app setting" to { openSettings(Settings.ACTION_HOME_SETTINGS) }),
+        "Choose Calm Launcher there. On some phones it's under Settings, Apps, Default apps, Home app.")
+}
+
 class SettingsActivity : Page() {
     override val heading = "Launcher settings"
     private var updateState = ""
@@ -39,11 +52,11 @@ class SettingsActivity : Page() {
             "Android needs your permission before the launcher can install its own updates.")
     }
 
+    @Deprecated("Deprecated in Java")
+    override fun onActivityResult(request: Int, result: Int, data: Intent?) { super.onActivityResult(request, result, data); homeAnswered() }
+
     override fun fill() {
-        val roles = getSystemService(RoleManager::class.java)
-        if (roles.isRoleAvailable(RoleManager.ROLE_HOME) && !roles.isRoleHeld(RoleManager.ROLE_HOME)) line("Use as home screen", "Set up") {
-            @Suppress("DEPRECATION") startActivityForResult(roles.createRequestRoleIntent(RoleManager.ROLE_HOME), 1)
-        }
+        if (!isHome()) line("Use as home screen", "Set up") { askToBeHome(1) }
         line("Colours", if (Store.light) "Black on white" else "White on black") { Store.light = !Store.light; recreate() }
 
         section("Widgets")

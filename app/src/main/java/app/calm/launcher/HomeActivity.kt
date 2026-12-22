@@ -46,6 +46,7 @@ class HomeActivity : Activity(), SlotView.Events {
     private lateinit var loneTime: TextView
     private lateinit var listBox: FrameLayout
     private lateinit var update: View
+    private lateinit var beHome: View
     private lateinit var names: LinearLayout
     private lateinit var drawer: LinearLayout
     private lateinit var search: EditText
@@ -103,7 +104,8 @@ class HomeActivity : Activity(), SlotView.Events {
         clock?.showWeather()
         WeatherSource.refresh { clock?.showWeather() }
         showTime()
-        fun showUpdate() { update.visibility = if (Updater.available != null) View.VISIBLE else View.GONE }
+        beHome.visibility = if (isHome()) View.GONE else View.VISIBLE
+        fun showUpdate() { update.visibility = if (Updater.available != null && isHome()) View.VISIBLE else View.GONE }
         showUpdate()
         Updater.checkDaily(this, ::showUpdate)
         if (wantsWidget) { wantsWidget = false; pickWidget() }
@@ -156,9 +158,11 @@ class HomeActivity : Activity(), SlotView.Events {
         home.addView(listBox, lp(MATCH_PARENT, 0, 1f, dp(8)))
         fun foot(s: String, act: () -> Unit) = label(s, 14f).apply { gravity = Gravity.CENTER_VERTICAL; minHeight = dp(52); setPadding(edge, 0, edge, 0) }.tap { act() }
         update = foot("Update available") { startActivity(Intent(this, SettingsActivity::class.java)) }
+        beHome = foot("Set as home screen") { askToBeHome(BE_HOME) }
         val foot = LinearLayout(this)
         foot.addView(foot("All apps") { openDrawer() }, lp(WRAP_CONTENT))
         foot.addView(View(this), lp(0, 1, 1f))
+        foot.addView(beHome, lp(WRAP_CONTENT))
         foot.addView(update, lp(WRAP_CONTENT))
         home.addView(foot, lp(top = dp(8)))
         for (v in listOf(home, listBox)) v.setOnLongClickListener { homeOptions(); true }
@@ -447,6 +451,7 @@ class HomeActivity : Activity(), SlotView.Events {
                 @Suppress("DEPRECATION") val user = data.getParcelableExtra<UserHandle>(WidgetPickerActivity.USER)
                 if (provider == null || user == null) choosePlace(Item(CLOCK)) else addWidget(provider, user)
             }
+            BE_HOME -> homeAnswered()
             BIND -> if (ok) setUp() else drop()
             CONFIGURE -> {
                 val info = if (pending == -1) null else manager.getAppWidgetInfo(pending)
@@ -460,6 +465,7 @@ class HomeActivity : Activity(), SlotView.Events {
         private const val BIND = 2
         private const val CONFIGURE = 3
         private const val RECONFIGURE = 4
+        private const val BE_HOME = 5
         /** Set by the settings page, so home opens the widget list when it is next shown. */
         var wantsWidget = false
     }

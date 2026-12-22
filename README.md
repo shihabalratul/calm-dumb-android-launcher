@@ -37,7 +37,7 @@ Bright icons and badges are designed to be tapped. Take them away and picking up
 ## Install
 
 1. Download the `.apk` from the [latest release](https://github.com/shihabalratul/calm-dumb-android-launcher/releases/latest) on your phone, open it, and allow the install.
-2. Open Calm Launcher, then **All apps** > **Launcher settings** > **Use as home screen**.
+2. Open Calm Launcher and tap **Set as home screen**. In Android's question, choose **Calm Launcher**, then **Set as default**. Leave "Don't ask again" unticked, because it keeps your old launcher.
 3. Press and hold any name in **All apps** to put it on home.
 
 To go back, choose your old launcher under Android's default home app setting.

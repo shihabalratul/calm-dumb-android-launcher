@@ -11,8 +11,12 @@ import kotlin.math.roundToInt
 
 data class Place(val name: String, val lat: Float, val lon: Float)
 data class Weather(val celsius: Float, val code: Int, val isDay: Boolean, val at: Long) {
-    fun degrees(fahrenheit: Boolean) = "${(if (fahrenheit) celsius * 9 / 5 + 32 else celsius).roundToInt()}°"
+    fun degrees(fahrenheit: Boolean) = "${(if (fahrenheit) celsius * 9 / 5 + 32 else celsius).roundToInt()}°${if (fahrenheit) "F" else "C"}"
 }
+
+/** Judged by the country at the end of the place name, not by the phone's language. */
+fun usesFahrenheit(place: String?) = place?.substringAfterLast(", ") in
+    setOf("United States", "Bahamas", "The Bahamas", "Belize", "Cayman Islands", "Liberia", "Palau")
 
 enum class Sky(val words: String) {
     CLEAR("Clear"), PARTLY("Partly cloudy"), CLOUDY("Cloudy"), FOG("Fog"), RAIN("Rain"), SNOW("Snow"), STORM("Thunderstorm")

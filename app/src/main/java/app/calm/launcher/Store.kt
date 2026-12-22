@@ -40,8 +40,9 @@ object Store {
             if (v == null) remove("placeName") else putString("placeName", v.name).putFloat("lat", v.lat).putFloat("lon", v.lon)
             remove("skyAt")
         }
+    /** Follows the weather city until the user chooses. */
     var fahrenheit: Boolean
-        get() = p.getBoolean("fahrenheit", java.util.Locale.getDefault().country in setOf("US", "LR", "BS", "BZ", "KY", "PW"))
+        get() = p.getBoolean("fahrenheit", usesFahrenheit(place?.name))
         set(v) = edit { putBoolean("fahrenheit", v) }
     var weather: Weather?
         get() = p.getLong("skyAt", 0).takeIf { it > 0 }

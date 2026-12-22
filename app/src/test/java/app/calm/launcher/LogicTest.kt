@@ -92,6 +92,14 @@ class LogicTest {
         } finally { java.util.Locale.setDefault(before) }
     }
 
+    @Test fun temperatureUnitFollowsThePlaceAndIsAlwaysShown() {
+        assertTrue(usesFahrenheit("Berlin, New Hampshire, United States"))
+        for (p in listOf("Berlin, State of Berlin, Germany", "United States Square, Paris, France", "Rome", null)) assertFalse(usesFahrenheit(p))
+        val w = Weather(3.3f, 0, true, 0)
+        assertEquals("3°C", w.degrees(false)); assertEquals("38°F", w.degrees(true))
+        assertEquals("-5°C", Weather(-5.2f, 0, true, 0).degrees(false))
+    }
+
     @Test fun weatherCodesHaveWords() {
         assertEquals(Sky.CLEAR, sky(0)); assertEquals(Sky.PARTLY, sky(2)); assertEquals(Sky.CLOUDY, sky(3))
         assertEquals(Sky.FOG, sky(45)); assertEquals(Sky.RAIN, sky(61)); assertEquals(Sky.RAIN, sky(81))
