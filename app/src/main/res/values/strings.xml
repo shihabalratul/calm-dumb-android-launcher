@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">Calm Launcher</string>
+    <string name="service_about">Closes apps you have locked, or whose daily time has run out. It sees which app is open. It can\'t read what is on your screen.</string>
+</resources>

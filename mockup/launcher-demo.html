@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Calm launcher mockup</title>
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  :root { --bg: #000; --fg: #fff; }
+  body.light { --bg: #fff; --fg: #000; }
+  body { font-family: Roboto, system-ui, sans-serif; background: #d9d9d9; color: #000;
+         min-height: 100vh; display: flex; gap: 48px; align-items: center; justify-content: center; padding: 24px; }
+  button, input { font: inherit; color: inherit; background: none; border: 0; }
+  button { cursor: pointer; text-align: left; }
+  :focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+
+  .phone { width: 360px; height: 740px; flex: none; border-radius: 36px; overflow: hidden; position: relative;
+           background: var(--bg); color: var(--fg); border: 8px solid #000; user-select: none; touch-action: pan-y; }
+  .screen { position: absolute; inset: 0; padding: 40px 28px 20px; display: none; flex-direction: column; background: var(--bg); }
+  .screen.on { display: flex; }
+  .clock { font-size: 46px; font-weight: 300; line-height: 1; font-variant-numeric: tabular-nums; }
+  .date { font-size: 15px; }
+  .list { list-style: none; padding: 0; }
+  .list button { width: 100%; padding: 11px 0; font-size: 22px; }
+  #homeList { margin-top: auto; min-height: 100px; overflow-y: auto; scrollbar-width: none; }
+  .clockWidget { width: 100%; } .clockWidget > div { display: flex; justify-content: space-between; align-items: center; }
+  .now { display: flex; align-items: center; gap: 8px; font-size: 26px; font-weight: 300; }
+  .now svg { width: 36px; height: 36px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+  .nav { display: flex; justify-content: space-between; margin-top: auto; padding-top: 16px; font-size: 14px; }
+  #home .nav { margin-top: 0; }
+  .nav button { padding: 10px 0; }
+  .search { width: 100%; font-size: 22px; padding: 8px 0 10px; border-bottom: 1px solid var(--fg); border-radius: 0; outline: none; user-select: text; }
+  .search::placeholder { color: var(--fg); opacity: .6; }
+  .scroll { overflow-y: auto; flex: 1; margin-top: 12px; scrollbar-width: none; }
+  .none { font-size: 16px; padding: 12px 0; }
+
+  .slot { margin-bottom: 14px; touch-action: none; }
+  .stack { display: grid; }
+  .stack > * { grid-area: 1 / 1; align-self: center; overflow: hidden; }
+  .sizing { outline: 1px dashed var(--fg); outline-offset: 2px; border-radius: 18px; }
+  .sizeBar { display: flex; justify-content: space-between; align-items: center; font-size: 14px; }
+  .sizeBar button { padding: 10px 0; }
+  .sizeBar .grip { cursor: ns-resize; touch-action: none; }
+  .away { visibility: hidden; }
+  .dots { display: flex; justify-content: center; }
+  .dots button { width: 24px; height: 24px; display: grid; place-items: center; }
+  .dots button::before { content: ""; width: 7px; height: 7px; border-radius: 50%; border: 1px solid var(--fg); }
+  .dots [aria-current=true]::before { background: var(--fg); }
+  .widget { border-radius: 18px; padding: 10px 14px; margin-inline: -14px; background: #eaf2ff; color: #14213d; }
+  .widget.grey { filter: grayscale(1) contrast(1.15); }
+  body:not(.light) .widget.grey { filter: grayscale(1) invert(1) contrast(1.15); }
+  .wx { display: flex; justify-content: space-between; align-items: center; }
+  .wx b { font-size: 34px; font-weight: 400; }
+  .sun { width: 44px; height: 44px; border-radius: 50%; background: #ffb300; }
+  .cal { background: #fff3ee; }
+  .cal p { border-left: 4px solid #e4572e; padding-left: 10px; margin-top: 10px; font-size: 14px; }
+  .cal p + p { border-color: #2e9e5b; }
+
+  h2 { font-size: 26px; font-weight: 400; }
+  .timeLine { display: block; font-size: 15px; padding: 6px 0; margin-bottom: 0; }
+  .rows button { width: 100%; display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 11px 0; font-size: 18px; }
+  .rows span:last-child { font-size: 14px; text-align: right; }
+  .rows [aria-pressed=true], .rows [aria-checked=true] { font-weight: 700; }
+  .label { font-size: 14px; margin: 20px 0 4px; }
+  .note { font-size: 14px; line-height: 1.5; margin-top: 10px; }
+  .big button { font-size: 20px; padding: 12px 0; }
+  .big button:disabled { cursor: default; opacity: .6; }
+  [hidden] { display: none !important; }
+
+  .sheet { position: absolute; left: 0; right: 0; bottom: 0; padding: 22px 28px 28px; background: var(--fg); color: var(--bg); display: none; z-index: 2; }
+  .sheet.on { display: block; }
+  .sheet p { font-size: 15px; margin-bottom: 8px; }
+  .sheet button { display: block; width: 100%; font-size: 19px; padding: 10px 0; }
+
+  .panel { width: 290px; }
+  .panel h1 { font-size: 20px; margin-bottom: 8px; }
+  .panel p, .panel li { font-size: 14px; line-height: 1.5; }
+  .panel ul { margin-top: 20px; padding-left: 18px; }
+  @media (max-width: 720px) { body { flex-direction: column; padding: 16px 8px; gap: 24px; } .phone { max-width: 100%; } .panel { width: 100%; max-width: 344px; } }
+</style>
+</head>
+<body>
+<main class="phone" id="phone">
+  <section class="screen on" id="home" aria-label="Home">
+    <div id="homeWidgets"><button class="timeLine" id="timeLine" data-go="time"></button></div>
+    <ul class="list" id="homeList"></ul>
+    <div class="nav"><button data-go="drawer">All apps</button></div>
+  </section>
+  <section class="screen" id="drawer" aria-label="All apps">
+    <input class="search" id="search" placeholder="Search" aria-label="Search apps" autocomplete="off">
+    <div class="scroll"><ul class="list" id="allList"></ul></div>
+    <div class="nav"><button data-go="home">Home</button><button data-go="settings">Launcher settings</button></div>
+  </section>
+  <section class="screen" id="time" aria-label="Screen time">
+    <h2>Screen time</h2><p class="note" id="timeTotal"></p>
+    <div class="scroll rows" id="timeRows"></div>
+    <div class="nav"><button data-go="home">Home</button></div>
+  </section>
+  <section class="screen" id="rules" aria-label="Limit or lock an app">
+    <h2 id="rulesName"></h2><p class="note" id="rulesUsed"></p>
+    <p class="label">Daily limit (a higher one starts tomorrow)</p><div class="rows" id="limitRows"></div>
+    <p class="label">Lock</p><div class="rows" id="lockRows"></div>
+    <p class="note" id="lockNote"></p>
+    <div class="nav"><button data-go="home">Home</button><button data-go="time" id="rulesTime">Screen time</button></div>
+  </section>
+  <section class="screen" id="settings" aria-label="Launcher settings">
+    <h2>Launcher settings</h2>
+    <div class="rows" id="settingRows" style="margin-top:16px"></div>
+    <p class="label">Widgets</p><div class="rows" id="widgetRows"></div>
+    <p class="note">Press and hold a widget on home to resize, move or remove it, or change its colours.</p>
+    <p class="note">To limit or lock an app, press and hold its name.</p>
+    <div class="nav"><button data-go="home">Home</button></div>
+  </section>
+  <section class="screen" id="blocked" aria-label="App blocked">
+    <div style="margin:auto 0" class="big"><h2 id="blockedName"></h2><p class="note" id="blockedWhy" style="margin-bottom:24px"></p>
+      <button id="more"></button></div>
+    <div class="nav"><button data-go="home">Home</button></div>
+  </section>
+  <section class="screen" id="opened" aria-label="Opened app">
+    <div style="margin:auto 0"><p id="openedText" style="font-size:22px"></p>
+      <button id="skip" style="margin-top:20px;font-size:14px;padding:8px 0;text-decoration:underline">Mockup only: skip to the end of the 5 minutes</button></div>
+    <div class="nav"><button data-go="home">Home</button></div>
+  </section>
+  <div class="sheet" id="sheet"><p id="sheetName"></p><div id="sheetActions"></div><button id="sheetClose">Cancel</button></div>
+</main>
+
+<aside class="panel">
+  <h1>Calm launcher mockup</h1>
+  <p>The apps and widgets are examples. Nothing here is connected to a phone.</p>
+  <ul>
+    <li>Swipe the calendar sideways to see the next widget</li>
+    <li>The clock and weather is a widget too, and the only one on a fresh install</li>
+    <li>Press and hold a widget to resize, move or remove it, or change its colours</li>
+    <li>Add widgets in All apps, then Launcher settings</li>
+    <li>Tap the screen time line under the clock</li>
+    <li>Open Videos: its 30 minutes are used up</li>
+    <li>Open Social: it is locked</li>
+    <li>Press and hold an app name to limit or lock it</li>
+    <li>Colours and on/off switches are in Launcher settings too</li>
+  </ul>
+  <button id="reset" style="margin-top:16px;padding:8px 0;text-decoration:underline;font-size:15px">Start the mockup over</button>
+</aside>
+
+<script>
+const $ = id => document.getElementById(id), timeLine = $("timeLine");
+const apps = ["Audiobooks","Bank","Browser","Calculator","Calendar","Camera","Clock","Contacts","Email","Files","Gallery","Maps","Messages","Music","Notes","Phone","Podcasts","Settings","Social","Translate","Videos","Weather"];
+let pinned = ["Phone","Messages","Maps","Videos","Social"];
+const widgetNames = { clock: "Clock and weather", calendar: "Calendar", music: "Music", steps: "Steps" };
+const grey = {}, heights = {};
+const sizes = { calendar: [88, 180] }; // widgets whose provider allows resizing
+let playing = false, sizing = null;
+let slots;
+const used = { Videos: 34, Browser: 28, Messages: 25, Social: 22, Phone: 12, Maps: 9, Music: 4 };
+const limits = { Videos: 30 }, locks = { Social: "on" }, extraUntil = {}, nextLimit = {};
+const on = { light: false, time: true, rules: true };
+let rulesApp = null, waitTimer = null;
+let held = false;
+
+function go(id) {
+  document.querySelectorAll(".screen").forEach(s => s.classList.toggle("on", s.id === id));
+  closeSheet();
+  clearInterval(waitTimer);
+  if (sizing) { sizing = null; renderWidgets(); }
+  if (id === "time") renderTime();
+  if (id === "settings") renderSettings();
+  if (id === "drawer") { $("search").value = ""; renderAll(); $("search").focus({ preventScroll: true }); }
+}
+function closeSheet() { $("sheet").classList.remove("on"); }
+function openSheet(title, actions) {
+  $("sheetName").textContent = title;
+  $("sheetActions").replaceChildren(...actions.map(([label, act]) => {
+    const b = document.createElement("button");
+    b.textContent = label; b.onclick = () => { closeSheet(); act(); };
+    return b;
+  }));
+  $("sheet").classList.add("on");
+}
+function appSheet(app) {
+  const has = pinned.includes(app);
+  openSheet(app, [
+    [has ? "Remove from home" : "Add to home", () => { pinned = has ? pinned.filter(a => a !== app) : [...pinned, app]; renderHome(); }],
+    ...(on.rules ? [["Limit or lock", () => openRules(app)]] : [])]);
+}
+function onHold(el, act) {
+  let timer, at;
+  const stop = () => clearTimeout(timer);
+  el.onpointerdown = e => { held = false; at = [e.clientX, e.clientY]; stop(); timer = setTimeout(() => { held = true; act(); }, 500); };
+  el.onpointermove = e => { if (at && Math.hypot(e.clientX - at[0], e.clientY - at[1]) > 10) stop(); };
+  el.onpointerup = el.onpointerleave = el.onpointercancel = stop;
+  el.oncontextmenu = e => { e.preventDefault(); stop(); held = true; act(); };
+}
+const mins = m => m < 60 ? m + "m" : Math.floor(m / 60) + "h" + (m % 60 ? " " + (m % 60) + "m" : "");
+function openApp(app) {
+  const locked = on.rules && locks[app], over = on.rules && limits[app] && (used[app] || 0) >= limits[app];
+  const extra = extraUntil[app] > Date.now();
+  if (!locked && (!over || extra)) {
+    $("openedText").textContent = app + " would open here" + (over ? " for 5 more minutes." : ".");
+    $("skip").hidden = !over;
+    $("skip").onclick = () => { extraUntil[app] = 1; openApp(app); };
+    return go("opened");
+  }
+  go("blocked");
+  $("blockedName").textContent = app;
+  $("more").hidden = !!locked || !!extraUntil[app];
+  if (locked) {
+    $("blockedWhy").textContent = locks[app] === "ending" ? "Locked for the rest of today. It unlocks tomorrow." : "You locked this app.";
+    return;
+  }
+  if (extraUntil[app]) {
+    $("blockedWhy").textContent = "You've had your 5 extra minutes. Closed until tomorrow.";
+    return;
+  }
+  $("blockedWhy").textContent = "You've used " + mins(used[app]) + " today. Your limit is " + mins(limits[app]) + ".";
+  const ready = Date.now() + 30000;
+  const show = () => {
+    const left = Math.ceil((ready - Date.now()) / 1000);
+    $("more").disabled = left > 0;
+    $("more").textContent = left > 0 ? "5 more minutes in " + left + "s" : "Use it for 5 more minutes, once today";
+    if (left <= 0) clearInterval(waitTimer);
+  };
+  show(); waitTimer = setInterval(show, 250);
+  $("more").onclick = () => { extraUntil[app] = Date.now() + 300000; openApp(app); };
+}
+function line(left, right, click, state) {
+  const b = document.createElement("button"), l = document.createElement("span"), r = document.createElement("span");
+  l.textContent = left; r.textContent = right; b.append(l, r); b.onclick = click;
+  if (state !== undefined) b.setAttribute("aria-pressed", state);
+  return b;
+}
+function renderTimeLine() {
+  timeLine.hidden = !on.time;
+  timeLine.textContent = mins(Object.values(used).reduce((a, b) => a + b, 0)) + " today";
+}
+function renderTime() {
+  $("timeTotal").textContent = timeLine.textContent;
+  $("timeRows").replaceChildren(...Object.keys(used).sort((a, b) => used[b] - used[a]).map(a => {
+    const rule = !on.rules ? "" : locks[a] ? ", locked" : limits[a] ? " of " + mins(limits[a]) : "";
+    return line(a, mins(used[a]) + rule, () => { if (on.rules) openRules(a); });
+  }));
+}
+function openRules(app) { rulesApp = app; renderRules(); go("rules"); }
+// A looser limit starts tomorrow, so it can't be used to get around today's.
+function setLimit(a, m) {
+  const now = limits[a] || Infinity, want = m || Infinity;
+  delete nextLimit[a];
+  if (want > now) nextLimit[a] = m;
+  else if (m) limits[a] = m;
+  renderRules();
+}
+function renderRules() {
+  const a = rulesApp;
+  $("rulesName").textContent = a;
+  $("rulesUsed").textContent = mins(used[a] || 0) + " today";
+  $("rulesTime").hidden = !on.time;
+  const now = limits[a] || 0;
+  $("limitRows").replaceChildren(...[0, 15, 30, 60].map(m => line(m ? mins(m) : "No limit",
+    now === m ? "Today" : nextLimit[a] === m ? "From tomorrow" : "", () => setLimit(a, m), now === m)));
+  const st = locks[a];
+  $("lockRows").replaceChildren(line("Lock this app", st === "ending" ? "Unlocks tomorrow" : st ? "On" : "Off",
+    () => { locks[a] = st === "on" ? "ending" : "on"; renderRules(); }, !!st));
+  $("lockNote").textContent = st === "ending" ? "Tap again to keep it locked." : st ? "If you turn this off, it unlocks tomorrow." : "A locked app stays closed. Turning the lock off takes effect the next day.";
+}
+function renderSettings() {
+  const flip = k => () => { on[k] = !on[k]; document.body.classList.toggle("light", on.light); renderTimeLine(); renderSettings(); };
+  $("settingRows").replaceChildren(
+    line("Colours", on.light ? "Black on white" : "White on black", flip("light")),
+    line("Screen time", on.time ? "On" : "Off", flip("time"), on.time),
+    line("Limits and locks", on.rules === "ending" ? "Off from tomorrow" : "On",
+      () => { on.rules = on.rules === "ending" ? true : "ending"; renderSettings(); }, true));
+  $("widgetRows").replaceChildren(...Object.keys(widgetNames).map(n => {
+    const has = slots.some(s => s.items.includes(n));
+    return line(widgetNames[n], has ? "On home" : "Add", () => { if (has) { setSlots(without(n)); renderSettings(); } else addWidget(n, renderSettings); }, has);
+  }));
+}
+function row(app) {
+  const li = document.createElement("li"), b = document.createElement("button");
+  b.textContent = app;
+  onHold(b, () => appSheet(app));
+  b.onclick = () => { if (held) { held = false; return; } openApp(app); };
+  li.append(b);
+  return li;
+}
+function renderHome() {
+  const l = $("homeList");
+  l.replaceChildren(...pinned.map(row));
+  l.style.touchAction = l.scrollHeight > l.clientHeight + 1 ? "pan-y" : "none";
+}
+function renderAll() {
+  const q = $("search").value.trim().toLowerCase(), hits = apps.filter(a => a.toLowerCase().includes(q));
+  if (hits.length) $("allList").replaceChildren(...hits.map(row));
+  else { const li = document.createElement("li"); li.className = "none"; li.textContent = "No app with that name"; $("allList").replaceChildren(li); }
+}
+const markup = {
+  clock: '<div class="clockWidget"><div><div class="clock"></div><div class="now"><svg viewBox="0 0 32 32" role="img" aria-label="Partly cloudy"><path d="M11 3v2M3.6 6.6 5 8M2 14h2M18.4 6.6 17 8M6.6 17.2A5.5 5.5 0 1 1 16.4 12.6"/><path d="M11 27a5 5 0 0 1-.4-10 7 7 0 0 1 13.2 1.6A4.3 4.3 0 0 1 24 27Z"/></svg>18°</div></div><div class="second"><div class="date"></div></div></div>',
+  calendar: '<div class="widget cal"><strong>Today</strong><p>10:00 Dentist</p><p>18:30 Dinner with Sam</p><p>20:00 Call home</p><p>21:30 Pack for trip</p></div>',
+  music: '<div class="widget wx"><div><strong>Evening Walk</strong><div>Sample Artist</div></div><button data-play style="font-size:15px;color:#7b2ff7;padding:10px 0"></button></div>',
+  steps: '<div class="widget wx"><div><b>4,210</b><div>steps today</div></div><div style="color:#2e9e5b">of 8,000</div></div>'
+};
+function slotEl(slot) {
+  const d = document.createElement("div"), stack = document.createElement("div");
+  d.className = "slot"; stack.className = "stack"; d.stackOf = slot;
+  slot.items.forEach((name, i) => {
+    const t = document.createElement("div");
+    t.innerHTML = markup[name];
+    const w = t.firstChild;
+    if (sizes[name]) w.style.height = (heights[name] || sizes[name][0]) + "px";
+    if (name === sizing) w.classList.add("sizing");
+    const play = w.querySelector("[data-play]");
+    if (play) { play.textContent = playing ? "Pause" : "Play"; play.onclick = () => { if (!held) { playing = !playing; renderWidgets(); } held = false; }; }
+    w.classList.toggle("grey", name !== "clock" && grey[name] !== false);
+    w.classList.toggle("away", i !== slot.at);
+    onHold(w, () => widgetSheet(name));
+    stack.append(w);
+  });
+  d.append(stack);
+  if (sizing && sizing === slot.items[slot.at]) d.append(sizeBar(sizing, stack));
+  else if (slot.items.length > 1) {
+    const dots = document.createElement("div");
+    dots.className = "dots";
+    dots.append(...slot.items.map((name, i) => {
+      const b = document.createElement("button");
+      b.setAttribute("aria-label", "Show " + widgetNames[name]);
+      b.setAttribute("aria-current", i === slot.at);
+      b.onclick = () => turn(slot, i - slot.at);
+      return b;
+    }));
+    d.append(dots);
+  }
+  return d;
+}
+function sizeBar(name, stack) {
+  const bar = document.createElement("div"), grip = document.createElement("button"), done = document.createElement("button");
+  const [min, max] = sizes[name], w = stack.querySelector(".sizing");
+  const set = h => {
+    const old = heights[name] || min, list = $("homeList");
+    heights[name] = Math.round(Math.min(max, Math.max(min, h)));
+    w.style.height = heights[name] + "px";
+    if (heights[name] > old && list.scrollHeight > list.clientHeight + 1) { heights[name] = old; w.style.height = old + "px"; }
+  };
+  bar.className = "sizeBar"; grip.className = "grip"; grip.textContent = "Drag to resize"; done.textContent = "Done";
+  let from = null;
+  grip.onpointerdown = e => { e.stopPropagation(); from = [e.clientY, heights[name] || min]; grip.setPointerCapture(e.pointerId); };
+  grip.onpointermove = e => { if (from) set(from[1] + e.clientY - from[0]); };
+  grip.onpointerup = grip.onpointercancel = () => { from = null; };
+  grip.onkeydown = e => { const k = { ArrowDown: 10, ArrowUp: -10 }[e.key]; if (k) { e.preventDefault(); set((heights[name] || min) + k); } };
+  done.onclick = () => { sizing = null; renderWidgets(); };
+  bar.append(grip, done);
+  return bar;
+}
+function renderWidgets() {
+  // Screen time shares the clock's second row, or sits at the top if the clock isn't showing.
+  const els = slots.map(slotEl);
+  const row2 = els.map(e => e.querySelector(".stack > :not(.away) .second")).find(Boolean);
+  if (row2) row2.append(timeLine); else els.unshift(timeLine);
+  $("homeWidgets").replaceChildren(...els);
+  tick();
+}
+function turn(slot, step) {
+  if (!step || slot.items.length < 2) return;
+  slot.at = (slot.at + step + slot.items.length) % slot.items.length;
+  renderWidgets();
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  [...$("homeWidgets").children].find(e => e.stackOf === slot).querySelector(".stack > :not(.away)")
+    .animate([{ transform: `translateX(${Math.sign(step) * 48}px)`, opacity: 0 }, { transform: "none", opacity: 1 }], 160);
+}
+// True if home can show this arrangement without squeezing the app list.
+function fits(candidate) {
+  const old = slots, h = $("home"), l = $("homeList"), shown = h.classList.contains("on");
+  slots = candidate; renderWidgets(); h.classList.add("on");
+  const ok = l.scrollHeight <= l.clientHeight + 1;
+  h.classList.toggle("on", shown); slots = old; renderWidgets();
+  return ok;
+}
+const without = name => slots.map(s => ({ items: s.items.filter(n => n !== name), at: 0 })).filter(s => s.items.length);
+const alone = name => [...without(name), { items: [name], at: 0 }];
+function stackWith(name, other) {
+  const rest = without(name), slot = rest.find(s => s.items.includes(other));
+  slot.items.push(name); slot.at = slot.items.length - 1;
+  return rest;
+}
+const spotName = s => s.items.map(n => widgetNames[n]).join(" and ");
+function setSlots(next) { slots = next; renderWidgets(); renderHome(); }
+function addWidget(name, done) {
+  const put = next => () => { setSlots(next); done(); };
+  if (!slots.length) return put(alone(name))();
+  const room = fits(alone(name));
+  openSheet(room ? "Where should " + widgetNames[name] + " go?" : "No free space left. " + widgetNames[name] + " can share a spot:", [
+    ...(room ? [["In its own space", put(alone(name))]] : []),
+    ...slots.map(s => ["Same place as " + spotName(s), put(stackWith(name, s.items[0]))])]);
+}
+function widgetSheet(name) {
+  const shared = slots.find(s => s.items.includes(name)).items.length > 1, actions = [];
+  const isGrey = grey[name] !== false, room = shared && fits(alone(name));
+  if (room) actions.push(["Give it its own space", () => setSlots(alone(name))]);
+  if (sizes[name]) actions.push(["Resize", () => { sizing = name; renderWidgets(); }]);
+  slots.filter(s => !s.items.includes(name)).forEach(s => actions.push(["Move to the same place as " + spotName(s), () => setSlots(stackWith(name, s.items[0]))]));
+  if (name !== "clock") actions.push([isGrey ? "Show original colours" : "Make greyscale", () => { grey[name] = !isGrey; renderWidgets(); }]);
+  actions.push(["Remove from home", () => setSlots(without(name))]);
+  openSheet(widgetNames[name] + (shared && !room ? " (no room for its own space)" : ""), actions);
+}
+function tick() {
+  const n = new Date();
+  for (const [cls, text] of [["clock",  n.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false })], ["date", n.toLocaleDateString([], { weekday: "long", day: "numeric", month: "long" })]]) document.querySelectorAll("." + cls).forEach(e => { e.textContent = text; });
+}
+
+document.querySelectorAll("[data-go]").forEach(b => b.onclick = () => go(b.dataset.go));
+$("search").oninput = renderAll;
+$("sheetClose").onclick = closeSheet;
+function reset() {
+  pinned = ["Phone","Messages","Maps","Videos","Social"];
+  for (const o of [limits, nextLimit, locks, extraUntil, grey, heights]) for (const k in o) delete o[k];
+  playing = false; sizing = null;
+  limits.Videos = 30; locks.Social = "on";
+  slots = [{ items: ["clock"], at: 0 }, { items: ["calendar", "music"], at: 0 }];
+  Object.assign(on, { light: false, time: true, rules: true });
+  document.body.classList.remove("light");
+  go("home"); renderWidgets(); renderTimeLine(); renderHome();
+}
+$("reset").onclick = reset;
+
+let start = null;
+$("phone").addEventListener("pointerdown", e => { start = [e.clientX, e.clientY, e.target.closest(".slot")?.stackOf]; });
+window.addEventListener("pointerup", e => {
+  if (!start) return;
+  const dx = e.clientX - start[0], dy = e.clientY - start[1], slot = start[2], at = document.querySelector(".screen.on").id;
+  start = null;
+  if (at !== "home" || Math.max(Math.abs(dx), Math.abs(dy)) < 40 || $("sheet").classList.contains("on")) return;
+  const sideways = Math.abs(dx) > Math.abs(dy);
+  if (sideways && slot && !sizing) { held = true; setTimeout(() => { held = false; }, 0); turn(slot, dx < 0 ? 1 : -1); }
+  if (!sideways && dy < 0) { held = true; setTimeout(() => { held = false; }, 0); go("drawer"); }
+});
+$("home").style.touchAction = "none";
+reset(); renderAll(); tick(); setInterval(tick, 1000);
+</script>
+</body>
+</html>
