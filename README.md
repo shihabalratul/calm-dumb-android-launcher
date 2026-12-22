@@ -9,10 +9,9 @@ A home screen with no icons, no colour and no feed. Just the names of the apps y
 [![Licence: GPL v3](https://img.shields.io/badge/licence-GPLv3-black)](LICENSE)
 
 <p>
-  <img src="docs/screenshots/home-dark.png" width="24%" alt="Home screen in white on black: clock, weather, today's screen time, a greyscale calendar widget and four app names">
-  <img src="docs/screenshots/home-light.png" width="24%" alt="The same home screen in black on white">
-  <img src="docs/screenshots/apps.png" width="24%" alt="Searching the list of all apps by name">
-  <img src="docs/screenshots/limit.png" width="24%" alt="Setting a daily limit or a lock for one app">
+  <img src="docs/screenshots/home-dark.png" width="32%" alt="Home screen in white on black: clock, weather, today's screen time, a greyscale calendar widget and four app names">
+  <img src="docs/screenshots/home-light.png" width="32%" alt="The same home screen in black on white">
+  <img src="docs/screenshots/apps.png" width="32%" alt="Searching the list of all apps by name">
 </p>
 
 ## Why
@@ -26,14 +25,12 @@ Bright icons and badges are designed to be tapped. Take them away and picking up
 - **Widgets that keep quiet.** Any app's widget, shown in greyscale, with its buttons still working. Resize them, or stack several in one place and swipe between them.
 - **Clock and weather** in one small widget. Tap the weather for the full forecast.
 - **Screen time** in plain sight, and per app.
-- **Time limits that hold.** When an app's time is up you get 5 more minutes, once. Then it's closed until tomorrow. Raising a limit only takes effect the next day.
-- **Locks** for apps you'd rather not open at all. Calls always work: the Phone app can't be locked.
 - **Updates itself** from this page, and asks you first.
 
 ## Private by design
 
 - No accounts, ads, analytics or trackers.
-- No third-party libraries. The whole app is about 160 KB.
+- No third-party libraries. The whole app is about 135 KB.
 - Your screen time never leaves your phone.
 - It goes online for only two things: the weather for a city you type in, and checking this page for updates.
 
@@ -52,7 +49,7 @@ This is an early version, tested on an Android 16 emulator. If something is off 
 | To | Do this |
 |---|---|
 | See every app | Swipe up, or tap **All apps** |
-| Add, limit or lock an app | Press and hold its name |
+| Add an app to home, or move it up | Press and hold its name |
 | Add a widget | Press and hold an empty spot |
 | Move, resize or remove a widget | Press and hold it |
 | See the full forecast | Tap the weather. It opens [Yr](https://www.yr.no/en) in your browser |
@@ -62,13 +59,14 @@ This is an early version, tested on an Android 16 emulator. If something is off 
 | Permission | Why |
 |---|---|
 | Internet | Weather from Open-Meteo.com, and update checks on GitHub. |
-| Usage access | Screen time and time limits. The figures stay on the phone. |
-| Accessibility | Noticing when a limited or locked app is opened. It gets app names only and can't read the screen. |
+| Usage access | Screen time. The figures stay on the phone. |
 | Install apps | Installing this app's own updates. Android asks you each time. |
 
-The last three are off until you turn them on. A lock is there to help you stop, not to stop someone determined: you can always switch the permission off.
+The last two are off until you turn them on.
 
-**Android says a setting is restricted?** Android 13 and later does this for apps from outside the Play Store. Open the app's info page, tap the three dots, then **Allow restricted settings**.
+## Planned
+
+Daily time limits and app locks. They were in 0.1.0, but the permission they relied on made Google Play Protect block the download in some countries. They'll be back once there's a way to do them without it.
 
 ## Contributing
 

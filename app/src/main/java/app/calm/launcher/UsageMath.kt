@@ -50,23 +50,3 @@ fun shortTime(ms: Long): String {
         else -> "${m / 60}h ${m % 60}m"
     }
 }
-
-/**
- * Our own note of one app's time today. Android can lose recent history in a forced restart,
- * which would otherwise hand back time that was already used.
- */
-data class Seen(val day: Long, val counted: Long, val lost: Long = 0) {
-    val used get() = counted + lost
-
-    /** [now] is what Android reports at this moment. */
-    fun next(today: Long, now: Long) =
-        if (today != day) Seen(today, now) else Seen(day, now, lost + (counted - now).coerceAtLeast(0))
-
-    fun encode() = "$day,$counted,$lost"
-
-    companion object {
-        fun decode(s: String?): Seen? = try {
-            s?.split(",")?.let { Seen(it[0].toLong(), it[1].toLong(), it[2].toLong()) }
-        } catch (_: RuntimeException) { null }
-    }
-}

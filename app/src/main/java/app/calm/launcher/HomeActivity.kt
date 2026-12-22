@@ -285,8 +285,6 @@ class HomeActivity : Activity(), SlotView.Events {
         fun save(l: List<String>) { Store.bookmarks = l; showNames() }
         does += if (at < 0) "Add to home" to { save(marks + app.key) } else "Remove from home" to { save(marks - app.key) }
         if (at > 0) does += "Move up" to { save(marks.toMutableList().apply { add(at - 1, removeAt(at)) }) }
-        if (Store.rulesOn && app.isMine && !Apps.isProtected(this, app.pkg))
-            does += "Limit or lock" to { RuleActivity.show(this, app.pkg) }
         does += "App info" to { Apps.info(this, app) }
         open = sheet(app.name, does)
     }
@@ -307,7 +305,7 @@ class HomeActivity : Activity(), SlotView.Events {
         loneTime.visibility = if (Store.screenTime && !onClock) View.VISIBLE else View.GONE
         if (!Store.screenTime || background.isShutdown) return
         background.execute {
-            val text = if (Blocker.canSeeUsage(this)) shortTime(Blocker.usage(this).total) + " today" else "Set up screen time"
+            val text = if (AppUse.canSeeUsage(this)) shortTime(AppUse.usage(this).total) + " today" else "Set up screen time"
             main.post { clock?.screenTime?.text = text; loneTime.text = text }
         }
     }

@@ -2,7 +2,6 @@ package app.calm.launcher
 
 import android.content.Context
 import android.content.SharedPreferences
-import java.time.LocalDate
 
 /** Everything the launcher remembers. It stays on the phone. */
 object Store {
@@ -10,7 +9,6 @@ object Store {
     fun init(ctx: Context) { p = ctx.getSharedPreferences("calm", Context.MODE_PRIVATE) }
 
     private fun edit(block: SharedPreferences.Editor.() -> Unit) = p.edit().apply(block).apply()
-    val today get() = LocalDate.now().toEpochDay()
 
     var light: Boolean
         get() = p.getBoolean("light", false)
@@ -28,22 +26,6 @@ object Store {
     var screenTime: Boolean
         get() = p.getBoolean("screenTime", false)
         set(v) = edit { putBoolean("screenTime", v) }
-
-    /** Limits and locks. Turning them off while any rule is set waits for the next day. */
-    val rulesOn get() = p.getBoolean("rules", false) && today < rulesOffDay
-    val rulesEnding get() = rulesOn && rulesOffDay != NO_DAY
-    private val rulesOffDay get() = p.getLong("rulesOffDay", NO_DAY)
-    fun setRulesOn(on: Boolean) = edit {
-        if (on) { putBoolean("rules", true); putLong("rulesOffDay", NO_DAY) }
-        else if (ruledApps().any { rule(it).settle(today).isSet }) putLong("rulesOffDay", today + 1)
-        else putBoolean("rules", false)
-    }
-
-    fun rule(pkg: String) = Rule.decode(p.getString("rule:$pkg", null))
-    fun setRule(pkg: String, r: Rule) = edit { putString("rule:$pkg", r.encode()) }
-    fun seen(pkg: String) = Seen.decode(p.getString("seen:$pkg", null))
-    fun setSeen(pkg: String, s: Seen) { if (s != seen(pkg)) edit { putString("seen:$pkg", s.encode()) } }
-    private fun ruledApps() = p.all.keys.filter { it.startsWith("rule:") }.map { it.removePrefix("rule:") }
 
     var autoUpdate: Boolean
         get() = p.getBoolean("autoUpdate", true)

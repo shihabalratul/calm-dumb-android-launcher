@@ -8,10 +8,8 @@
 
     <queries>
         <intent><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent>
-        <intent><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.HOME" /></intent>
         <intent><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent>
         <intent><action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" /></intent>
-        <intent><action android:name="android.view.InputMethod" /></intent>
     </queries>
 
     <application
@@ -46,25 +44,8 @@
 
         <activity android:name=".SettingsActivity" android:exported="false" />
         <activity android:name=".ScreenTimeActivity" android:exported="false" />
-        <activity android:name=".RuleActivity" android:exported="false" />
         <activity android:name=".PlaceActivity" android:exported="false" android:windowSoftInputMode="adjustResize|stateVisible" />
         <activity android:name=".WidgetPickerActivity" android:exported="false" />
-        <activity
-            android:name=".BlockActivity"
-            android:exported="false"
-            android:launchMode="singleTask"
-            android:taskAffinity="app.calm.launcher.block"
-            android:excludeFromRecents="true" />
-
         <receiver android:name=".UpdateReceiver" android:exported="false" />
-
-        <service
-            android:name=".BlockService"
-            android:exported="true"
-            android:label="@string/app_name"
-            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
-            <intent-filter><action android:name="android.accessibilityservice.AccessibilityService" /></intent-filter>
-            <meta-data android:name="android.accessibilityservice" android:resource="@xml/block_service" />
-        </service>
     </application>
 </manifest>

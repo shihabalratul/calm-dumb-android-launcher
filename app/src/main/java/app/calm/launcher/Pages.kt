@@ -27,13 +27,6 @@ private fun Activity.openSettings(action: String, withPackage: Boolean = false) 
 fun Activity.askForUsage() = sheet("Usage access", listOf("Open Android settings" to { openSettings(Settings.ACTION_USAGE_ACCESS_SETTINGS, true) }),
     "Android keeps track of how long each app is open. Turn on access for Calm Launcher so it can show this. It stays on your phone.")
 
-fun Activity.askForBlocking() = sheet("Closing apps for you", buildList {
-    add("Open Android settings" to { openSettings(Settings.ACTION_ACCESSIBILITY_SETTINGS) })
-    if (Build.VERSION.SDK_INT >= 33) add("Open app info" to { openSettings(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, true) })
-}, "To close an app opened from a notification or from recent apps, the launcher needs Android's accessibility permission. " +
-    "It only sees which app is open. It can't read what's on your screen." +
-    if (Build.VERSION.SDK_INT >= 33) "\n\nIf Android says the setting is restricted, open app info, tap the three dots, then Allow restricted settings." else "")
-
 class SettingsActivity : Page() {
     override val heading = "Launcher settings"
     private var updateState = ""
@@ -62,18 +55,9 @@ class SettingsActivity : Page() {
         line("Show screen time", if (Store.screenTime) "On" else "Off", Store.screenTime) {
             Store.screenTime = !Store.screenTime
             refresh()
-            if (Store.screenTime && !Blocker.canSeeUsage(this)) askForUsage()
+            if (Store.screenTime && !AppUse.canSeeUsage(this)) askForUsage()
         }
-        line("Limits and locks", if (Store.rulesEnding) "Off from tomorrow" else if (Store.rulesOn) "On" else "Off", Store.rulesOn) {
-            val turnOn = !Store.rulesOn || Store.rulesEnding
-            Store.setRulesOn(turnOn)
-            refresh()
-            if (turnOn && !Blocker.canBlock(this)) askForBlocking()
-        }
-        val needsUsage = (Store.screenTime || Store.rulesOn) && !Blocker.canSeeUsage(this)
-        if (needsUsage) line("Usage access", "Needed") { askForUsage() }
-        if (Store.rulesOn && !Blocker.canBlock(this)) line("Accessibility permission", "Needed") { askForBlocking() }
-        note(if (Store.rulesOn) "To limit or lock an app, press and hold its name." else "Limits and locks let you set a daily time for an app, or close it completely.")
+        if (Store.screenTime && !AppUse.canSeeUsage(this)) line("Usage access", "Needed") { askForUsage() }
         note("Press and hold a widget to resize, move or remove it, or to change its colours.")
 
         section("Updates")
@@ -93,62 +77,17 @@ class ScreenTimeActivity : Page() {
     override val heading = "Screen time"
 
     override fun fill() {
-        if (!Blocker.canSeeUsage(this)) {
+        if (!AppUse.canSeeUsage(this)) {
             note("The launcher needs usage access to show this.")
             line("Set up", "") { askForUsage() }
             return
         }
-        val u = Blocker.usage(this)
+        val u = AppUse.usage(this)
         note(shortTime(u.total) + " today")
         for ((pkg, ms) in u.times.entries.sortedByDescending { it.value }.map { it.key to it.value }) {
             if (ms < 60_000) continue
-            val rule = if (Store.rulesOn) Store.rule(pkg).settle(Store.today) else Rule()
-            val state = when {
-                rule.locked -> ", locked"
-                rule.limitMin > 0 -> " of " + shortTime(rule.limitMin * 60_000L)
-                else -> ""
-            }
-            val can = Store.rulesOn && !Apps.isProtected(this, pkg)
-            line(Apps.nameOf(this, pkg), shortTime(ms) + state, act = if (can) ({ RuleActivity.show(this, pkg) }) else null)
+            line(Apps.nameOf(this, pkg), shortTime(ms))
         }
-    }
-}
-
-class RuleActivity : Page() {
-    private val pkg by lazy { intent.getStringExtra("pkg") ?: "" }
-    override val heading get() = Apps.nameOf(this, pkg)
-
-    private fun save(r: Rule) {
-        val first = !Store.rule(pkg).isSet && r.isSet
-        Store.setRule(pkg, r)
-        refresh()
-        if (first && r.limitMin > 0 && !Blocker.canSeeUsage(this)) askForUsage()
-        else if (first && !Blocker.canBlock(this)) askForBlocking()
-    }
-
-    override fun fill() {
-        val today = Store.today
-        val r = Store.rule(pkg).settle(today)
-        val seen = Blocker.canSeeUsage(this)
-        if (seen) note(shortTime(Blocker.used(this, pkg)) + " today")
-        section("Daily limit")
-        for (m in listOf(0, 15, 30, 60, 120)) line(
-            if (m == 0) "No limit" else shortTime(m * 60_000L),
-            if (r.limitMin == m) "Today" else if (r.nextLimitDay != NO_DAY && r.nextLimitMin == m) "From tomorrow" else "",
-            r.limitMin == m) { save(r.withLimit(m, today)) }
-        note("A higher limit starts tomorrow. When time runs out you can have 5 more minutes, once a day.")
-        section("Lock")
-        val ending = r.unlockDay != NO_DAY
-        line("Lock this app", if (ending) "Unlocks tomorrow" else if (r.locked) "On" else "Off", r.locked) {
-            save(if (r.locked && !ending) r.unlock(today) else r.lock(today))
-        }
-        note(if (ending) "Tap again to keep it locked." else "A locked app stays closed. Turning the lock off takes effect the next day.")
-        if (r.limitMin > 0 && !seen) line("Usage access", "Needed") { askForUsage() }
-        if (r.isSet && !Blocker.canBlock(this)) line("Accessibility permission", "Needed") { askForBlocking() }
-    }
-
-    companion object {
-        fun show(from: Activity, pkg: String) = from.startActivity(Intent(from, RuleActivity::class.java).putExtra("pkg", pkg))
     }
 }
 

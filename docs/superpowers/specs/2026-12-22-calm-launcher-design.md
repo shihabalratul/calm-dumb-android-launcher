@@ -2,6 +2,11 @@
 
 Reference for look and behaviour: `mockup/launcher-demo.html`.
 
+> **0.2.0:** limits and locks are postponed, and the accessibility permission is gone with them, because Google Play
+> Protect blocks downloads that ask for it in some countries. The parts below about limits, locks and the accessibility
+> service describe 0.1.0 (tag `v0.1.0`). To try next: the launcher, as home app, checking which app is in front through
+> usage access while the screen is on. That needs testing on real phones.
+
 ## Why
 
 A launcher for the owner's own Android phone that removes distraction: no icons, no colour, and help with cutting screen time.

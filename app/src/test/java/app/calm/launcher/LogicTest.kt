@@ -29,18 +29,6 @@ class LogicTest {
         assertNull(u.foreground)
     }
 
-    @Test fun timeSurvivesAndroidForgetting() {
-        var s = Seen(5, 100).next(5, 250)
-        assertEquals(250L, s.used)
-        s = s.next(5, 0) // forced restart
-        assertEquals(250L, s.used)
-        s = s.next(5, 40)
-        assertEquals(290L, s.used)
-        assertEquals(s, Seen.decode(s.encode()))
-        assertEquals(10L, s.next(6, 10).used)
-        assertNull(Seen.decode("x"))
-    }
-
     @Test fun writesTimeShortly() =
         assertEquals(listOf("0m", "59m", "1h", "2h 14m"), listOf(0L, 59, 60, 134).map { shortTime(it * 60_000) })
 
