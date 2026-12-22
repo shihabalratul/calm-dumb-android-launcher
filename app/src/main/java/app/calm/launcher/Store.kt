@@ -27,6 +27,11 @@ object Store {
         get() = p.getBoolean("screenTime", false)
         set(v) = edit { putBoolean("screenTime", v) }
 
+    /** Whether the phone's screen time widget was put on home, or offered and declined. It happens once. */
+    var screenTimeWidgetOffered: Boolean
+        get() = p.getBoolean("screenTimeWidgetOffered", false)
+        set(v) = edit { putBoolean("screenTimeWidgetOffered", v) }
+
     var autoUpdate: Boolean
         get() = p.getBoolean("autoUpdate", true)
         set(v) = edit { putBoolean("autoUpdate", v) }

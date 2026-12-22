@@ -7,6 +7,11 @@ Reference for look and behaviour: `mockup/launcher-demo.html`.
 > service describe 0.1.0 (tag `v0.1.0`). To try next: the launcher, as home app, checking which app is in front through
 > usage access while the screen is on. That needs testing on real phones.
 
+> **0.2.2:** launcher settings open only by pressing and holding an empty spot on home, and the app list is just search and
+> names. Screen time always comes from the phone, never from a count of our own: either Digital Wellbeing's widget, which
+> needs no usage access, or text under the clock through usage access. The widget is added once, when the launcher first
+> becomes the home screen, if the phone has it. Android asks the user to confirm. It can be removed and doesn't come back.
+
 ## Why
 
 A launcher for the owner's own Android phone that removes distraction: no icons, no colour, and help with cutting screen time.

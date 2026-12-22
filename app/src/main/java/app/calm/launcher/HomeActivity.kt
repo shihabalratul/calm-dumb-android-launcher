@@ -60,6 +60,7 @@ class HomeActivity : Activity(), SlotView.Events {
     private var slots: List<Slot> = emptyList()
     private var sizing = -1
     private var pending = -1 // a widget being set up, not on home yet
+    private var placeItself = false // it was not picked by the user, so don't ask where it goes
     private var open: Dialog? = null
     private var builtLight = false
 
@@ -109,6 +110,8 @@ class HomeActivity : Activity(), SlotView.Events {
         showUpdate()
         Updater.checkDaily(this, ::showUpdate)
         if (wantsWidget) { wantsWidget = false; pickWidget() }
+        home.post { offerScreenTime() }
+        wantsProvider?.let { wantsProvider = null; addWidget(it.provider, it.profile) }
     }
 
     override fun onStop() {
@@ -202,12 +205,6 @@ class HomeActivity : Activity(), SlotView.Events {
         val box = FrameLayout(this).apply { addView(results); addView(empty) }
         results.emptyView = empty
         drawer.addView(box, lp(MATCH_PARENT, 0, 1f, dp(8)))
-        val nav = LinearLayout(this)
-        fun link(s: String, act: () -> Unit) = label(s, 14f).apply { gravity = Gravity.CENTER_VERTICAL; minHeight = dp(52) }.tap { act() }
-        nav.addView(link("Home") { closeDrawer() }, lp(WRAP_CONTENT))
-        nav.addView(View(this), lp(0, 1, 1f))
-        nav.addView(link("Launcher settings") { startActivity(Intent(this, SettingsActivity::class.java)) }, lp(WRAP_CONTENT))
-        drawer.addView(nav)
 
         setContentView(SwipeUp(this) { if (sizing == -1 && drawer.visibility != View.VISIBLE) openDrawer() }
             .apply { addView(home); addView(drawer) })
@@ -254,7 +251,7 @@ class HomeActivity : Activity(), SlotView.Events {
         val byKey = Apps.all.associateBy { it.key }
         val shown = Store.bookmarks.mapNotNull { byKey[it] }
         shown.forEach { names.addView(nameRow(it, dp(14)), lp()) }
-        if (shown.isEmpty()) names.addView(label("Press and hold a name in All apps to put it here.", 16f).apply {
+        if (shown.isEmpty()) names.addView(label("Press and hold a name in All apps to put it here.\n\nPress and hold an empty spot for widgets and settings.", 16f).apply {
             setPadding(dp(14), dp(12), dp(14), dp(12)) })
     }
 
@@ -304,12 +301,13 @@ class HomeActivity : Activity(), SlotView.Events {
     private fun openTime() = startActivity(Intent(this, ScreenTimeActivity::class.java))
 
     private fun showTime() {
-        val onClock = Store.screenTime && slots.any { it.current.id == CLOCK }
+        val show = Store.screenTime && AppUse.canSeeUsage(this)
+        val onClock = show && slots.any { it.current.id == CLOCK }
         clock?.screenTime?.visibility = if (onClock) View.VISIBLE else View.GONE
-        loneTime.visibility = if (Store.screenTime && !onClock) View.VISIBLE else View.GONE
-        if (!Store.screenTime || background.isShutdown) return
+        loneTime.visibility = if (show && !onClock) View.VISIBLE else View.GONE
+        if (!show || background.isShutdown) return
         background.execute {
-            val text = if (AppUse.canSeeUsage(this)) shortTime(AppUse.usage(this).total) + " today" else "Set up screen time"
+            val text = shortTime(AppUse.usage(this).total) + " today"
             main.post { clock?.screenTime?.text = text; loneTime.text = text }
         }
     }
@@ -383,6 +381,15 @@ class HomeActivity : Activity(), SlotView.Events {
         open = sheet(title(id), does, if (shared && !room) "There's no room to give it its own space." else null)
     }
 
+    /** Puts the phone's own screen time widget on home once, when the launcher first becomes the home screen. */
+    private fun offerScreenTime() {
+        if (Store.screenTimeWidgetOffered || pending != -1 || isDestroyed || !isHome()) return
+        Store.screenTimeWidgetOffered = true
+        val w = wellbeingWidgets().firstOrNull() ?: return
+        placeItself = true
+        addWidget(w.provider, w.profile)
+    }
+
     private fun pickWidget() =
         startActivityForResult(Intent(this, WidgetPickerActivity::class.java), PICK)
 
@@ -412,7 +419,7 @@ class HomeActivity : Activity(), SlotView.Events {
 
     private fun couldNot(): Boolean { Toast.makeText(this, "This widget's setup screen can't be opened", Toast.LENGTH_LONG).show(); return false }
 
-    private fun drop() { if (pending != -1) host.deleteAppWidgetId(pending); pending = -1 }
+    private fun drop() { if (pending != -1) host.deleteAppWidgetId(pending); pending = -1; placeItself = false }
 
     private fun newItem(id: Int, info: AppWidgetProviderInfo): Item {
         val d = resources.displayMetrics.density
@@ -430,6 +437,14 @@ class HomeActivity : Activity(), SlotView.Events {
     private fun choosePlace(item: Item) {
         fun put(next: List<Slot>) { pending = -1; save(next) }
         val now = Store.slots
+        if (placeItself) {
+            placeItself = false
+            val info = manager.getAppWidgetInfo(item.id)
+            val least = if (info != null && info.resizeMode and AppWidgetProviderInfo.RESIZE_VERTICAL != 0 && info.minResizeHeight > 0)
+                (info.minResizeHeight / resources.displayMetrics.density).toInt().coerceAtLeast(88) else item.heightDp
+            val small = item.copy(heightDp = minOf(least, item.heightDp))
+            if (freeHeight() >= dp(small.heightDp) + dp(8)) return put(now.withOwnPlace(small))
+        }
         if (now.isEmpty()) return put(now.withOwnPlace(item))
         val room = freeHeight() >= dp(if (item.heightDp == 0) 96 else item.heightDp) + dp(8)
         val does = ArrayList<Pair<String, () -> Unit>>()
@@ -468,5 +483,7 @@ class HomeActivity : Activity(), SlotView.Events {
         private const val BE_HOME = 5
         /** Set by the settings page, so home opens the widget list when it is next shown. */
         var wantsWidget = false
+        /** The same, for one particular widget. */
+        var wantsProvider: AppWidgetProviderInfo? = null
     }
 }

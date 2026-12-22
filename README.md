@@ -24,13 +24,13 @@ Bright icons and badges are designed to be tapped. Take them away and picking up
 - **Only black and white.** White on black, or black on white.
 - **Widgets that keep quiet.** Any app's widget, shown in greyscale, with its buttons still working. Resize them, or stack several in one place and swipe between them.
 - **Clock and weather** in one small widget. Tap the weather for the full forecast.
-- **Screen time** in plain sight, and per app.
+- **Screen time** from your phone's own Digital Wellbeing, as a greyscale widget that's there from the start, with no extra permission. Or as plain text under the clock, and per app.
 - **Updates itself** from this page, and asks you first.
 
 ## Private by design
 
 - No accounts, ads, analytics or trackers.
-- No third-party libraries. The whole app is about 135 KB.
+- No third-party libraries. The whole app is under 200 KB.
 - Your screen time never leaves your phone.
 - It goes online for only two things: the weather for a city you type in, and checking this page for updates.
 
@@ -50,7 +50,7 @@ This is an early version, tested on an Android 16 emulator. If something is off 
 |---|---|
 | See every app | Swipe up, or tap **All apps** |
 | Add an app to home, or move it up | Press and hold its name |
-| Add a widget | Press and hold an empty spot |
+| Add a widget, or open settings | Press and hold an empty spot on home |
 | Move, resize or remove a widget | Press and hold it |
 | See the full forecast | Tap the weather. It opens [Yr](https://www.yr.no/en) in your browser |
 
@@ -59,10 +59,12 @@ This is an early version, tested on an Android 16 emulator. If something is off 
 | Permission | Why |
 |---|---|
 | Internet | Weather from Open-Meteo.com, and update checks on GitHub. |
-| Usage access | Screen time. The figures stay on the phone. |
+| Usage access | Only for showing screen time as text. The figures stay on the phone. The Digital Wellbeing widget doesn't need it. |
 | Install apps | Installing this app's own updates. Android asks you each time. |
 
 The last two are off until you turn them on.
+
+**Usage access greyed out?** Android does this for apps from outside an app store. Use the Digital Wellbeing widget instead, or tap the switch once, open the app's info page, tap the three dots, then **Allow restricted settings**. Some phones don't offer that.
 
 ## Planned
 

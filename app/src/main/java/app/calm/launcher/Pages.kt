@@ -24,10 +24,22 @@ private fun Activity.openSettings(action: String, withPackage: Boolean = false) 
     } catch (_: ActivityNotFoundException) { try { startActivity(i) } catch (_: ActivityNotFoundException) { } }
 }
 
-fun Activity.askForUsage() = sheet("Usage access", listOf("Open Android settings" to { openSettings(Settings.ACTION_USAGE_ACCESS_SETTINGS, true) }),
-    "Android keeps track of how long each app is open. Turn on access for Calm Launcher so it can show this. It stays on your phone.")
+fun Activity.askForUsage() = sheet("Usage access", listOf(
+    "Open usage access" to { openSettings(Settings.ACTION_USAGE_ACCESS_SETTINGS, true) },
+    "Open app info" to { openSettings(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, true) }),
+    "Turn this on for Calm Launcher to show Android's own figures. They stay on your phone." +
+        if (Build.VERSION.SDK_INT >= 33) "\n\nIf the switch is greyed out, tap it once, then open app info, tap the three dots and choose Allow restricted settings. Some phones don't offer this." else "")
 
-fun Activity.isHome(): Boolean = getSystemService(RoleManager::class.java).run { !isRoleAvailable(RoleManager.ROLE_HOME) || isRoleHeld(RoleManager.ROLE_HOME) }
+/** The phone's own screen time widgets, from Google's or Samsung's Digital Wellbeing. They need no usage access. */
+fun Activity.wellbeingWidgets(): List<AppWidgetProviderInfo> = AppWidgetManager.getInstance(this).run {
+    if (Store.slots.any { s -> s.items.any { it.id != CLOCK && isWellbeing(getAppWidgetInfo(it.id)) } }) emptyList() // already on home
+    else installedProviders.filter(::isWellbeing).sortedByDescending { it.provider.className.contains("screentime", ignoreCase = true) }
+}
+
+private fun isWellbeing(w: AppWidgetProviderInfo?) =
+    w?.provider?.packageName in setOf("com.google.android.apps.wellbeing", "com.samsung.android.forest")
+
+fun android.content.Context.isHome(): Boolean = getSystemService(RoleManager::class.java).run { !isRoleAvailable(RoleManager.ROLE_HOME) || isRoleHeld(RoleManager.ROLE_HOME) }
 
 /** Shows Android's own question. The caller passes the result on to [homeAnswered]. */
 fun Activity.askToBeHome(request: Int) = try {
@@ -43,6 +55,15 @@ fun Activity.homeAnswered() {
 class SettingsActivity : Page() {
     override val heading = "Launcher settings"
     private var updateState = ""
+
+    private fun chooseSource() {
+        val own = wellbeingWidgets()
+        val useAccess = { Store.screenTime = true; refresh(); askForUsage(); Unit }
+        if (own.isEmpty()) return useAccess()
+        sheet("Show screen time", own.map { w -> "Widget: ${w.loadLabel(packageManager)}" to { HomeActivity.wantsProvider = w; finish() } } +
+            ("Text under the clock" to useAccess),
+            "Your phone's Digital Wellbeing has its own widget, which needs no extra permission. The text under the clock needs usage access.")
+    }
 
     private fun say(s: String) { updateState = s; if (!isDestroyed) refresh() }
 
@@ -66,9 +87,7 @@ class SettingsActivity : Page() {
 
         section("Screen time")
         line("Show screen time", if (Store.screenTime) "On" else "Off", Store.screenTime) {
-            Store.screenTime = !Store.screenTime
-            refresh()
-            if (Store.screenTime && !AppUse.canSeeUsage(this)) askForUsage()
+            if (Store.screenTime || AppUse.canSeeUsage(this)) { Store.screenTime = !Store.screenTime; refresh() } else chooseSource()
         }
         if (Store.screenTime && !AppUse.canSeeUsage(this)) line("Usage access", "Needed") { askForUsage() }
         note("Press and hold a widget to resize, move or remove it, or to change its colours.")
@@ -92,14 +111,13 @@ class ScreenTimeActivity : Page() {
     override fun fill() {
         if (!AppUse.canSeeUsage(this)) {
             note("The launcher needs usage access to show this.")
-            line("Set up", "") { askForUsage() }
+            line("Set up") { askForUsage() }
             return
         }
         val u = AppUse.usage(this)
         note(shortTime(u.total) + " today")
         for ((pkg, ms) in u.times.entries.sortedByDescending { it.value }.map { it.key to it.value }) {
-            if (ms < 60_000) continue
-            line(Apps.nameOf(this, pkg), shortTime(ms))
+            if (ms >= 60_000) line(Apps.nameOf(this, pkg), shortTime(ms))
         }
     }
 }
